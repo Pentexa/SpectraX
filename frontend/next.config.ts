@@ -13,7 +13,6 @@ const nextConfig = (phase: string): NextConfig => ({
   async rewrites() {
     const backend = (
       process.env.SPECTRAX_API_URL ??
-      process.env.SPECTREX_API_URL ??
       process.env.NEXT_PUBLIC_API_URL ??
       "http://127.0.0.1:8765"
     ).replace(/\/$/, "");
