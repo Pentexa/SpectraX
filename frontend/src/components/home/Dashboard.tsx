@@ -171,7 +171,7 @@ export function Dashboard({ embedded = false }: { embedded?: boolean }) {
     }
     if (showGaia) url.searchParams.set("gaia", "1");
     if (showWise) url.searchParams.set("wise", "1");
-    url.searchParams.set("view", showAtlas ? "atlas" : showTimelinePanel ? "timeline" : "images");
+    url.searchParams.set("view", atlasVisible ? "atlas" : showTimelinePanel ? "timeline" : "images");
     const src = url.toString();
     return embed
       ? `<iframe src="${src.replaceAll("&", "&amp;")}" title="SpectraX SPHEREx explorer" width="100%" height="760" loading="lazy"></iframe>`
