@@ -8,7 +8,7 @@ interface SiteHeaderProps {
   activeSection?: NavSectionId;
   onOpenAtlas?: () => void;
   spectralHref?: string;
-  dataSource?: "loading" | "api" | "mock" | "offline";
+  dataSource?: "loading" | "api" | "offline";
 }
 
 export function SiteHeader({ activeSection, onOpenAtlas, spectralHref, dataSource }: SiteHeaderProps) {
@@ -51,14 +51,6 @@ export function SiteHeader({ activeSection, onOpenAtlas, spectralHref, dataSourc
         <Link href="/" aria-current={activeSection ? undefined : "page"} className="text-[19px] font-semibold leading-tight tracking-[0.36em] text-[#eef4fa]">
           SPECTRAX
         </Link>
-        {dataSource === "mock" && (
-          <span
-            className="ml-2 rounded border border-cyan-muted/50 px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-cyan-bright"
-            title="Backend unreachable — showing mock data"
-          >
-            MOCK DATA
-          </span>
-        )}
         {dataSource === "api" && (
           <span className="ml-2 rounded border border-cyan-muted/50 px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-cyan-bright">
             LIVE API

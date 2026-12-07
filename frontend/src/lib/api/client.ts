@@ -3,9 +3,8 @@ import type { ApiError } from "./types";
 /**
  * Thin, typed HTTP client for the FastAPI backend.
  *
- * - Base URL comes from `NEXT_PUBLIC_API_URL` (see `.env.local.example`).
+ * - Requests go to the same-origin `/science` proxy configured in `next.config.ts`.
  * - All functions return typed promises and throw normalized `ApiError`s.
- * - The consumer (`useObservatoryData`) falls back to mock data on failure.
  */
 
 export const API_BASE_URL = "/science";
