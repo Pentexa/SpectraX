@@ -94,7 +94,7 @@ export function AllSkyAtlas({ clock, onTarget, field, catalogMarks }: {
   const latestField = useRef(field);
   latestField.current = field;
 
-  const stars = useDashboardStore((s) => s.data?.stars ?? []);
+  const stars = useDashboardStore((s) => s.data?.stars);
   const selectedStarId = useDashboardStore((s) => s.selectedStarId);
   const storeSelect = useDashboardStore((s) => s.selectStar);
   const selectStar = onTarget ?? storeSelect;
@@ -102,7 +102,7 @@ export function AllSkyAtlas({ clock, onTarget, field, catalogMarks }: {
   /** Resolve each catalog star to J2000 degrees once. */
   const coords = useMemo(() => {
     const map = new Map<string, { ra: number; dec: number }>();
-    for (const star of stars) {
+    for (const star of stars ?? []) {
       const ra = parseRAhms(star.ra);
       const dec = parseDecDMS(star.dec);
       if (Number.isFinite(ra) && Number.isFinite(dec)) {
@@ -162,7 +162,7 @@ export function AllSkyAtlas({ clock, onTarget, field, catalogMarks }: {
     markersRef.current = [];
 
     const nodes: SkyMarker[] = [];
-    for (const star of stars) {
+    for (const star of stars ?? []) {
       const coord = coords.get(star.id);
       if (!coord) continue;
 

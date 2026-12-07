@@ -57,6 +57,8 @@ export function Dashboard({ embedded = false }: { embedded?: boolean }) {
   const [showTimeline, setShowTimeline] = useState(false);
   const [showGaia, setShowGaia] = useState(false);
   const [showWise, setShowWise] = useState(false);
+  const apiReady = source === "api";
+  const atlasVisible = showAtlas || !apiReady;
 
   const started = useRef(false);
   useEffect(() => {
@@ -115,14 +117,14 @@ export function Dashboard({ embedded = false }: { embedded?: boolean }) {
 
   const loadArchive = useCallback((signal: AbortSignal) => scienceApi.importExposures(archiveSelection!.observations, field, signal), [archiveSelection, field]);
   const needsImport = archiveSelection && (!archiveSelection.original || archiveCutoutWidth(fov) > archiveSelection.original.fov);
-  const imported = useScienceRequest(source === "api" && needsImport ? loadArchive : null, importAttempt);
+  const imported = useScienceRequest(apiReady && needsImport ? loadArchive : null, importAttempt);
   const selected = archiveSelection ? needsImport ? imported.data : archiveSelection.original?.epochs ?? null : fixedPair;
   const pair = useMemo<EpochPair | null>(() => selected && selected.length >= 2
     ? [selected[0], selected[selected.length - 1]] : null, [selected]);
   const hasBenchmark = activeTarget?.benchmark_archive_available ?? activeTarget?.benchmark_available;
   const preferArchive = !archiveSelection?.localOnly;
   const loadBenchmark = useCallback((signal: AbortSignal) => scienceApi.benchmark(targetId!, fov, signal), [targetId, fov]);
-  const benchmark = useScienceRequest(hasBenchmark && !showAtlas && !fixedPair && !archiveSelection ? loadBenchmark : null);
+  const benchmark = useScienceRequest(hasBenchmark && !atlasVisible && !fixedPair && !archiveSelection ? loadBenchmark : null);
   const epochs = useMemo<EpochPair | null>(() => pair ?? (benchmark.data
     ? [benchmark.data.comparison.epochs.a.epoch, benchmark.data.comparison.epochs.b.epoch] : null), [benchmark.data, pair]);
   const timelineEpochs = selected && selected.length > 2 ? selected
@@ -131,17 +133,17 @@ export function Dashboard({ embedded = false }: { embedded?: boolean }) {
   const showTimelinePanel = showTimeline && (timelineAvailable || Boolean(archiveSelection && archiveSelection.observations.length > 2));
   const loadTimeline = useCallback((signal: AbortSignal) => scienceApi.timeline(field, timelineEpochs!, signal, preferArchive),
     [field, timelineEpochs, preferArchive]);
-  const timeline = useScienceRequest(showTimelinePanel && !showAtlas && timelineAvailable ? loadTimeline : null);
+  const timeline = useScienceRequest(showTimelinePanel && !atlasVisible && timelineAvailable ? loadTimeline : null);
   const loadComparison = useCallback((signal: AbortSignal) => scienceApi.compare(field, epochs!, mode, signal, preferArchive),
     [field, epochs, mode, preferArchive]);
-  const comparison = useScienceRequest(epochs && !showAtlas && !showTimelinePanel && (pair || mode !== "side_by_side") ? loadComparison : null);
+  const comparison = useScienceRequest(epochs && !atlasVisible && !showTimelinePanel && (pair || mode !== "side_by_side") ? loadComparison : null);
   const loadAstrometry = useCallback((signal: AbortSignal) => scienceApi.astrometry(targetId, field, pair!, signal), [targetId, field, pair]);
-  const astrometry = useScienceRequest(pair && !showTimelinePanel ? loadAstrometry : null);
+  const astrometry = useScienceRequest(apiReady && pair && !showTimelinePanel ? loadAstrometry : null);
 
   const loadGaia = useCallback((signal: AbortSignal) => scienceApi.overlay("gaia", field, signal), [field]);
   const loadWise = useCallback((signal: AbortSignal) => scienceApi.overlay("wise", field, signal), [field]);
-  const gaia = useScienceRequest(showGaia ? loadGaia : null);
-  const wise = useScienceRequest(showWise ? loadWise : null);
+  const gaia = useScienceRequest(apiReady && showGaia ? loadGaia : null);
+  const wise = useScienceRequest(apiReady && showWise ? loadWise : null);
   const marks = useMemo(() => [
     ...(gaia.data?.sources ?? []).map((point) => ({ ...point, id: `gaia-${point.id}`, color: "#70e9ad", label: `Gaia DR3 ${point.id}` })),
     ...(wise.data?.sources ?? []).map((point) => ({ ...point, id: `wise-${point.id}`, color: "#ffc982", label: `AllWISE ${point.id}` })),
@@ -183,25 +185,16 @@ export function Dashboard({ embedded = false }: { embedded?: boolean }) {
     <div className="flex min-h-screen flex-col" style={{ background: "radial-gradient(ellipse at 50% 0%, rgba(30,52,74,0.22) 0%, transparent 65%), linear-gradient(#0b1017, #090d12)" }}>
       {!embedded && <SiteHeader activeSection="map" dataSource={source} onOpenAtlas={() => setShowAtlas(true)}
         spectralHref={`/spectral?ra=${ra}&dec=${dec}`} />}
-      {source !== "api" ? (
-        <main className="mx-auto w-full max-w-md p-6">
-          <Panel title="SPHEREx data">
-            <Status error={source === "offline"}>{source === "offline" ? loadError ?? "Backend unavailable."
-              : "Connecting to the SPHEREx data service. It can take about a minute to start after being idle."}</Status>
-            {source === "offline" && <button type="button" className={`mt-2 ${controlClass}`} onClick={() => void loadData()}>Retry connection</button>}
-          </Panel>
-        </main>
-      ) : (
-        <main className={`grid flex-1 items-start gap-2.5 px-3 pb-2 pt-2.5 ${embedded
+      <main className={`grid flex-1 items-start gap-2.5 px-3 pb-2 pt-2.5 ${embedded || !apiReady
           ? "grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)]"
           : "grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_310px]"}`}>
           <aside className="grid min-w-0 gap-2">
-            <StarList onSelect={handleTarget} />
+            {apiReady && <StarList onSelect={handleTarget} />}
             <FieldPanel field={field} onFov={setFov} onShare={share} onCoordinates={(value) => {
               setCoordinates(value);
               clearSelection();
             }} />
-            {(!embedded || (!pair && !hasBenchmark)) && <ArchivePanel key={`${targetId ?? "field"}:${ra}:${dec}:${fov}`} field={field} target={activeTarget}
+            {apiReady && (!embedded || (!pair && !hasBenchmark)) && <ArchivePanel key={`${targetId ?? "field"}:${ra}:${dec}:${fov}`} field={field} target={activeTarget}
               openExample={() => {
                 setCoordinates({ ra: 269.45, dec: 4.7 });
                 setFov(0.04);
@@ -222,23 +215,30 @@ export function Dashboard({ embedded = false }: { embedded?: boolean }) {
           <div className="order-first grid min-w-0 gap-2 md:order-none">
             <Panel title={activeTarget?.name ?? "Custom sky field"} actions={
               <div className="flex gap-1">
-                <button type="button" aria-pressed={!showAtlas && !showTimelinePanel} className={controlClass}
+                <button type="button" disabled={!apiReady} aria-pressed={!atlasVisible && !showTimelinePanel} className={controlClass}
                   onClick={() => { setShowAtlas(false); setShowTimeline(false); }}>Images</button>
-                {timelineAvailable && <button type="button" aria-pressed={!showAtlas && showTimelinePanel} className={controlClass}
+                {apiReady && timelineAvailable && <button type="button" aria-pressed={!atlasVisible && showTimelinePanel} className={controlClass}
                   onClick={() => { setShowAtlas(false); setShowTimeline(true); }}>Timeline</button>}
-                <button type="button" aria-pressed={showAtlas} className={controlClass} onClick={() => setShowAtlas(true)}>Sky atlas</button>
+                <button type="button" aria-pressed={atlasVisible} className={controlClass} onClick={() => setShowAtlas(true)}>Sky atlas</button>
               </div>
             }>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[10px] text-[#a5b8ca]">
                 <span>{field.ra.toFixed(5)}° RA · {field.dec.toFixed(5)}° Dec</span>
                 <label className="flex items-center gap-1 text-[#70e9ad]">
-                  <input type="checkbox" checked={showGaia} onChange={(event) => setShowGaia(event.target.checked)} /> Gaia DR3
+                  <input type="checkbox" disabled={!apiReady} checked={showGaia} onChange={(event) => setShowGaia(event.target.checked)} /> Gaia DR3
                 </label>
                 <label className="flex items-center gap-1 text-[#ffc982]">
-                  <input type="checkbox" checked={showWise} onChange={(event) => setShowWise(event.target.checked)} /> AllWISE
+                  <input type="checkbox" disabled={!apiReady} checked={showWise} onChange={(event) => setShowWise(event.target.checked)} /> AllWISE
                 </label>
-                {(fixedPair || archiveSelection) && hasBenchmark && <button type="button" className={controlClass} onClick={clearSelection}>Restore benchmark pair</button>}
+                {apiReady && (fixedPair || archiveSelection) && hasBenchmark && <button type="button" className={controlClass} onClick={clearSelection}>Restore benchmark pair</button>}
               </div>
+              {!apiReady && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Status error={source === "offline"}>{source === "offline" ? loadError ?? "SPHEREx data service unavailable."
+                    : "Connecting to the SPHEREx data service. It can take about a minute to start after being idle."}</Status>
+                  {source === "offline" && <button type="button" className={controlClass} onClick={() => void loadData()}>Retry connection</button>}
+                </div>
+              )}
               {(gaia.loading || wise.loading) && <Status>Loading catalog overlays…</Status>}
               {(gaia.error || wise.error) && <Status error>{gaia.error ?? wise.error}</Status>}
               {gaia.data && <Status>{gaia.data.sources.length} Gaia reference positions · epoch {gaia.data.reference_epoch_jyear ?? "unknown"}</Status>}
@@ -249,14 +249,14 @@ export function Dashboard({ embedded = false }: { embedded?: boolean }) {
                 <button type="button" className={controlClass} onClick={() => setImportAttempt((value) => value + 1)}>Retry cutouts</button>
               </div>}
             </Panel>
-            {showAtlas ? <AllSkyAtlas clock={clock} onTarget={handleTarget} field={field} catalogMarks={marks} />
+            {atlasVisible ? <AllSkyAtlas clock={clock} onTarget={handleTarget} field={field} catalogMarks={marks} />
               : showTimelinePanel ? <TimelinePanel key={timelineEpochs?.join(":") ?? "loading"} timeline={timeline.data}
                   loading={imported.loading || timeline.loading} error={timeline.error ?? imported.error} marks={marks} />
               : <ComparisonPanel key={targetId ?? `${ra}:${dec}`} comparison={displayed} astrometry={measurement}
                   loading={benchmark.loading || comparison.loading || imported.loading}
                   error={comparison.error ?? benchmark.error ?? astrometry.error} mode={mode} onMode={setMode} marks={marks} />}
           </div>
-          {!embedded && <aside className="grid min-w-0 gap-2 md:col-span-2 xl:col-span-1">
+          {!embedded && apiReady && <aside className="grid min-w-0 gap-2 md:col-span-2 xl:col-span-1">
             <SpectrumPanel key={`${ra}:${dec}`} field={field} />
             {epochs && <SourcePanel key={epochs.join(":")} epochs={epochs} targetId={targetId} field={field}
               autoMeasure={Boolean(benchmark.data && activeTarget?.kind === "variability")} />}
@@ -270,8 +270,7 @@ export function Dashboard({ embedded = false }: { embedded?: boolean }) {
               </Panel>
             )}
           </aside>}
-        </main>
-      )}
+      </main>
       {!embedded && <SiteFooter />}
     </div>
   );
