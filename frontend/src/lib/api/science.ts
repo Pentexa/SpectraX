@@ -230,7 +230,10 @@ async function loadTargets(): Promise<{ targets: ScienceTarget[] }> {
       return await apiClient.get("/api/targets", { timeout: Math.max(1, deadline - Date.now()) });
     } catch (error) {
       const status = (error as ApiError | null)?.status;
-      if (status === undefined || ![502, 503, 504].includes(status) || Date.now() + retryDelay >= deadline) throw error;
+      // No status means the request never reached the service (sleeping or
+      // starting backend), so keep waiting within the deadline.
+      const retryable = status === undefined || [502, 503, 504].includes(status);
+      if (!retryable || Date.now() + retryDelay >= deadline) throw error;
       await new Promise<void>((resolve) => setTimeout(resolve, retryDelay));
     }
   }
