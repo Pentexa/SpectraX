@@ -302,7 +302,7 @@ export const scienceApi = {
   astrometry: (targetId: string | null, field: SkyField, epochs: readonly [string, string], signal: AbortSignal) =>
     apiClient.post<Astrometry>("/api/astrometry", {
       ...(targetId ? { target_id: targetId } : { ra: field.ra, dec: field.dec }), epochs, fov: Math.max(0.02, field.fov),
-    }, { signal }),
+    }, { signal, timeout: 55_000 }),
   sourceSeries: (targetId: string | null, field: SkyField, epochs: readonly [string, string], signal: AbortSignal) =>
     apiClient.post<SourceSeries>("/api/source-series", {
       ...(targetId ? { target_id: targetId } : { ra: field.ra, dec: field.dec }), epochs,
