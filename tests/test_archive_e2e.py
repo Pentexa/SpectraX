@@ -336,7 +336,7 @@ def test_archive_import_from_discovery_through_science_and_restart(irsa, tmp_pat
         records = response.json()["observations"]
         assert len(records) == 2 and all(item["epoch"] is None for item in records)
         preflight = client.options("/api/archive/import", headers={
-            "Origin": "http://localhost:5173", "Access-Control-Request-Method": "POST",
+            "Origin": "http://localhost:3000", "Access-Control-Request-Method": "POST",
         })
         assert preflight.status_code == 200
         payload = {**CUTOUT, "archive_id": records[0]["archive_id"]}

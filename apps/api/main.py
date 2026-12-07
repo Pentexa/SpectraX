@@ -85,7 +85,7 @@ def create_app(manifest_path: Path | None = None, data_dir: Path | None = None,
         yield
 
     api = FastAPI(title='Planet X SPHEREx API', version='0.1.0', lifespan=lifespan)
-    origins = os.environ.get('PLANET_X_CORS_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173')
+    origins = os.environ.get('PLANET_X_CORS_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000')
     api.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in origins.split(',') if origin.strip()],
                        allow_methods=['GET', 'POST'], allow_headers=['Accept', 'Content-Type'])
 
