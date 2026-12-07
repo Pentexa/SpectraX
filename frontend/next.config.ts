@@ -6,6 +6,9 @@ const nextConfig = (phase: string): NextConfig => ({
   // Keep production builds from replacing files the running dev server uses.
   distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
   reactStrictMode: true,
+  // Lint runs as its own step (`npm run lint`, also in CI). Next 15 cannot
+  // detect the plugin inside a FlatCompat config and warns during build.
+  eslint: { ignoreDuringBuilds: true },
   experimental: {
     // The first request for an uncached SPHEREx cube can take up to 240 seconds.
     proxyTimeout: 270_000,
