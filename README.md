@@ -99,6 +99,16 @@ npm run build --prefix frontend
 
 GitHub Actions runs the frontend checks and backend tests. On `main`, the backend workflow also verifies real FITS products and publishes the API container to GitHub Container Registry. See the [API reference](docs/API.md) for endpoints, real-data smoke tests, and container setup.
 
+## After the hackathon
+
+The project has been maintained since the 2026 event. These are the post-hackathon changes:
+
+- The atlas now stays usable while the data service starts: the target list keeps a stable reference, the science panels wait for the API, and share links encode the view actually on screen.
+- The astrometry request uses the same long timeout as the other image endpoints, and the target lookup keeps retrying network failures within its 90 second startup deadline.
+- CI runs the frontend lint, Vitest, typecheck and build checks, and publishing the API image now waits for them.
+- Removed the unused mock dataset and its unreachable UI state, aligned the default CORS origin with the Next.js dev server port, and dropped a misspelled backend URL fallback.
+- Added Vitest coverage for the science API client and refreshed dependencies within their declared ranges. `npm audit` reports no vulnerabilities.
+
 ## Credits
 
 **Project team:** Ahmet Aras Akyasan, Mustafa Emir Yayla, Korhan Erol, and Nisanur Cakir.
